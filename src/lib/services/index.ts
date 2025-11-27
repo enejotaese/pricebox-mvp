@@ -19,12 +19,22 @@ export {
 // ============================================
 // BUSINESS PROFILE SERVICES (NUEVO)
 // ============================================
+// Servicios CRUD completos (crear, eliminar)
 export {
   createBusinessProfile,
-  getBusinessProfile,
-  updateBusinessProfile,
+  getBusinessProfile as getBusinessProfileById,
+  updateBusinessProfile as updateBusinessProfileById,
   deleteBusinessProfile,
 } from './business-profile';
+
+// Servicios de lectura/actualización simples (desde supabase/business.ts)
+export {
+  getBusinessProfile,
+  getBusinessProfileByUserId,
+  updateBusinessProfile,
+  completeOnboarding,
+  updateBusinessMetrics,
+} from '../supabase/business';
 
 // ============================================
 // PERSONAL EXPENSES SERVICES (NUEVO)
