@@ -1,21 +1,12 @@
 /**
  * TIPOS - Profile
- * Definiciones de TypeScript para profiles de usuario
+ * Constantes usadas en onboarding y formularios
+ * 
+ * NOTA: OrganizationProfile fue removido (sistema legacy)
+ * Usar BusinessProfile de @/types/business en su lugar
  */
 
-export interface OrganizationProfile {
-  id: string
-  organization_id: string
-  ideal_monthly_salary: number
-  fixed_costs: number
-  variable_costs: number
-  province: string
-  socioeconomic_level: string
-  is_setup_complete: boolean
-  created_at: string
-  updated_at: string
-}
-
+// Constantes usadas en onboarding
 export const ARGENTINA_PROVINCES = [
   'Buenos Aires',
   'CABA',
