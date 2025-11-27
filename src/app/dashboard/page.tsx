@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { Organization } from '@/types/database'
+import { BusinessProfile } from '@/types/business'
+import { useDashboardContext } from './layout'
 import Link from 'next/link'
 
 interface DashboardData {
@@ -11,65 +12,30 @@ interface DashboardData {
   totalStock: number
   totalSales: number
   totalEarnings: number
-  fixedCosts: number
-  variableCosts: number
   products: Array<{ id: string; name: string; [key: string]: unknown }>
 }
 
 export default function DashboardPage() {
   const router = useRouter()
+  const { business } = useDashboardContext()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [organization, setOrganization] = useState<Organization | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        // 1. Obtener usuario
-        const { data: { user }, error: userError } = await supabase.auth.getUser()
-        
-        if (userError || !user) {
-          console.error('Error getting user:', userError)
-          router.push('/auth/login')
-          return
-        }
-
-        // 2. Obtener organización
-        const { data: org, error: orgError } = await supabase
-          .from('organizations')
-          .select('*')
-          .eq('owner_id', user.id)
-          .single()
-
-        if (orgError) {
-          console.error('Error getting organization:', orgError)
-          setError('No se pudo cargar la organización')
+        if (!business) {
+          setError('No se encontró el perfil de negocio')
           setLoading(false)
           return
         }
 
-        if (!org) {
-          console.error('Organization not found')
-          setError('Organización no encontrada')
-          setLoading(false)
-          return
-        }
-
-        setOrganization(org)
-
-        // 3. Obtener profile
-        const { data: profile } = await supabase
-          .from('organization_profiles')
-          .select('fixed_costs, variable_costs')
-          .eq('organization_id', org.id)
-          .single()
-
-        // 4. Obtener productos
+        // Obtener productos (usando business_id en lugar de organization_id)
         const { data: products, error: productsError } = await supabase
-          .from('products')
+          .from('products_services')
           .select('*')
-          .eq('organization_id', org.id)
+          .eq('user_id', business.user_id)
 
         if (productsError) {
           console.error('Error getting products:', productsError)
@@ -80,7 +46,7 @@ export default function DashboardPage() {
 
         // Calcular totales
         const totalEarnings = products?.reduce((sum: number, p: { [key: string]: unknown }) => {
-          return sum + (p.profit_margin || 0)
+          return sum + ((p as { profit_margin?: number }).profit_margin || 0)
         }, 0) || 0
 
         setData({
@@ -88,8 +54,6 @@ export default function DashboardPage() {
           totalStock: 0, // TODO: Obtener de tabla stock
           totalSales: 0, // TODO: Obtener de tabla ventas
           totalEarnings: totalEarnings,
-          fixedCosts: profile?.fixed_costs || 0,
-          variableCosts: profile?.variable_costs || 0,
           products: products || [],
         })
 
@@ -101,8 +65,10 @@ export default function DashboardPage() {
       }
     }
 
-    loadData()
-  }, [router])
+    if (business) {
+      loadData()
+    }
+  }, [business])
 
   if (loading) {
     return (
@@ -148,7 +114,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              {organization?.name || 'Mi negocio'}
+              {business?.business_name || 'Mi negocio'}
             </p>
           </div>
           <Link
@@ -187,28 +153,28 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* GASTOS OPERATIVOS */}
+        {/* MÉTRICAS DEL NEGOCIO */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white dark:bg-slate-900 rounded-lg p-5 border border-gray-200 dark:border-slate-800 hover:shadow-md transition">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">Gastos Fijos</p>
-              <span className="text-2xl">💼</span>
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">Horas Disponibles</p>
+              <span className="text-2xl">⏰</span>
             </div>
             <p className="text-3xl font-bold text-gray-900 dark:text-white">
-              ${(data.fixedCosts || 0).toFixed(2)}
+              {business?.monthly_available_hours || 'No configurado'}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">por mes</p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-lg p-5 border border-gray-200 dark:border-slate-800 hover:shadow-md transition">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">Gastos Variables</p>
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">Porcentaje Facturable</p>
               <span className="text-2xl">📊</span>
             </div>
             <p className="text-3xl font-bold text-gray-900 dark:text-white">
-              ${(data.variableCosts || 0).toFixed(2)}
+              {business?.billable_hours_percentage ? `${business.billable_hours_percentage}%` : 'No configurado'}
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">por unidad</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">del tiempo disponible</p>
           </div>
         </div>
 
@@ -270,7 +236,7 @@ function KPICard({ label, value, icon, color }: KPICardProps) {
 }
 
 interface ProductRowProps {
-  product: any
+  product: { id: string; name: string; [key: string]: unknown }
 }
 
 function ProductRow({ product }: ProductRowProps) {
@@ -283,16 +249,16 @@ function ProductRow({ product }: ProductRowProps) {
               {product.name}
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Precio: ${product.final_price?.toFixed(2)} | Margen: {product.base_cost ? ((product.profit_margin / product.base_cost) * 100).toFixed(1) : 0}%
+              Precio: ${(product as { final_price?: number }).final_price?.toFixed(2)} | Margen: {product.base_cost ? (((product as { profit_margin?: number }).profit_margin || 0) / (product.base_cost as number) * 100).toFixed(1) : 0}%
             </p>
           </div>
           <div className="text-right space-y-1">
             <div className={`px-3 py-1 rounded text-xs font-semibold ${
-              product.profit_margin > 0 
+              (product as { profit_margin?: number }).profit_margin && (product as { profit_margin?: number }).profit_margin! > 0 
                 ? 'bg-green-50 dark:bg-green-900 text-green-700 dark:text-green-300' 
                 : 'bg-red-50 dark:bg-red-900 text-red-700 dark:text-red-300'
             }`}>
-              {product.profit_margin > 0 ? '✅ Viable' : '❌ No Viable'}
+              {(product as { profit_margin?: number }).profit_margin && (product as { profit_margin?: number }).profit_margin! > 0 ? '✅ Viable' : '❌ No Viable'}
             </div>
           </div>
         </div>

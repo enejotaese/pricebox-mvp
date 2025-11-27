@@ -4,7 +4,7 @@
  * Todos los cálculos financieros se hacen aquí
  */
 
-import { IncomeRequirement, PersonalExpense, BusinessFixedExpense, Equipment, ExternalCollaborator, ProductService, Material, ProductMaterialUsage } from '@/lib/types/database';
+import {  PersonalExpense, BusinessFixedExpense, Equipment, ExternalCollaborator, ProductService, Material, ProductMaterialUsage } from '@/lib/types/database';
 
 /**
  * PASO 1: Calcular ingreso de supervivencia mensual
@@ -145,7 +145,7 @@ export function calculateCompleteIncomeRequirements(
   workingHoursPerWeek: number,
   billableHoursPercentage: number,
   savingsPercentage: number = 15
-): IncomeRequirement {
+): Record<string, unknown> {
   // Paso 1
   const monthlySurvivalIncome = calculateMonthlySurvivalIncome(
     personalExpenses,

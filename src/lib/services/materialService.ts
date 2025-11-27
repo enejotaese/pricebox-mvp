@@ -157,8 +157,12 @@ export async function getProductMaterials(
 
     if (error) throw error;
 
+    interface ProductMaterialUsageWithMaterial extends ProductMaterialUsage {
+      material: Material;
+    }
+
     return (
-      data?.map((item: any) => ({
+      data?.map((item: ProductMaterialUsageWithMaterial) => ({
         ...item,
         unit_cost_used: (Number(item.material.purchase_cost) / Number(item.material.purchase_qty)) * Number(item.qty_used_per_unit),
       })) || []

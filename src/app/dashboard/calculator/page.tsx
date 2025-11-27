@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { Organization } from '@/types/database'
+import { BusinessProfile } from '@/types/business'
+import { useDashboardContext } from '../layout'
 import { Input } from '@/components/ui/input'
 import { FieldHint } from '@/components/calculator/FieldHint'
 import { SelectWithCustom } from '@/components/calculator/SelectWithCustom'
@@ -79,27 +80,14 @@ const DEFAULT_DATA: CalculatorData = {
 
 export default function CalculatorInputPage() {
   const [data, setData] = useState<CalculatorData>(DEFAULT_DATA)
-  const [organization, setOrganization] = useState<Organization | null>(null)
+  const { business } = useDashboardContext()
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    const loadOrg = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      const { data: org } = await supabase
-        .from('organizations')
-        .select('*')
-        .eq('owner_id', user.id)
-        .single()
-
-      setOrganization(org)
-      setLoading(false)
-    }
-
-    loadOrg()
-  }, [])
+    // Business profile ya está cargado en el context
+    setLoading(false)
+  }, [business])
 
   const handleContinue = () => {
     if (!data.productName.trim()) {

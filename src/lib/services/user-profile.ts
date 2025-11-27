@@ -19,6 +19,7 @@ export interface UserProfile {
   currency: string;
   time_zone: string;
   user_role: 'client' | 'admin' | 'superadmin';
+  is_onboarding_complete: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -122,32 +122,9 @@ export async function POST(request: NextRequest) {
 
     console.log(`[INIT] ✅ Perfil creado: ${newProfile.id}`);
 
-    // 4. CREAR INCOME REQUIREMENTS INICIAL (vacío)
-    // Esto permite que exista una fila en la tabla (aunque vacía)
-    const { error: incomeError } = await supabaseAdmin
-      .from('income_requirements')
-      .insert([
-        {
-          user_id,
-          monthly_survival_income: null,
-          monthly_savings_goal: null,
-          monthly_survival_plus_savings_income: null,
-          recommended_monthly_income_range_min: null,
-          recommended_monthly_income_range_max: null,
-          billable_hours_per_month: null,
-          min_hourly_rate_for_survival: null,
-          hourly_rate_for_survival_plus_savings: null,
-          recommended_hourly_rate_range_min: null,
-          recommended_hourly_rate_range_max: null,
-        },
-      ]);
-
-    if (incomeError && incomeError.code !== '23505') {
-      // Ignorar duplicados
-      console.warn(`[INIT] ⚠️ Aviso al crear income_requirements:`, incomeError);
-    }
-
-    console.log(`[INIT] ✅ Income requirements creado`);
+    // 4. TODO [FASE 3]: income_requirements service removed
+    // Income requirements se calcularán dinámicamente cuando se necesiten
+    console.log(`[INIT] ⚠️ income_requirements DISABLED - se calcularán dinámicamente`);
 
     // 5. RESPUESTA EXITOSA
     return NextResponse.json(

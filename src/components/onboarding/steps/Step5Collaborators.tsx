@@ -124,7 +124,7 @@ export function Step5Collaborators({ collaborators, addCollaborator, removeColla
               <label className="block text-xs font-bold text-gray-700 mb-2">Tipo de pago</label>
               <select
                 value={type}
-                onChange={(e) => setType(e.target.value as any)}
+                onChange={(e) => setType(e.target.value as 'monthly' | 'hourly' | 'per_unit')}
                 className="w-full px-4 py-3 rounded-xl bg-white text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                 style={{
                   boxShadow: 'inset 3px 3px 6px rgba(163, 177, 198, 0.2), inset -3px -3px 6px rgba(255, 255, 255, 0.7)'

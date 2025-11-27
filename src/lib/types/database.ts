@@ -161,22 +161,7 @@ export interface ProductMaterialUsage {
   qty_used_per_unit: number;
 }
 
-export interface IncomeRequirement {
-  id: string;
-  user_id: string;
-  monthly_survival_income: number | null;
-  monthly_savings_goal: number | null;
-  monthly_survival_plus_savings_income: number | null;
-  recommended_monthly_income_range_min: number | null;
-  recommended_monthly_income_range_max: number | null;
-  billable_hours_per_month: number | null;
-  min_hourly_rate_for_survival: number | null;
-  hourly_rate_for_survival_plus_savings: number | null;
-  recommended_hourly_rate_range_min: number | null;
-  recommended_hourly_rate_range_max: number | null;
-  calculated_at: string;
-  updated_at: string;
-}
+// IncomeRequirement interface removed - service was deleted
 
 export interface PricingResult {
   id: string;
@@ -256,7 +241,7 @@ export interface CalculatorState {
   external_collaborators: ExternalCollaborator[];
   products_services: ProductService[];
   materials: Material[];
-  income_requirements: Partial<IncomeRequirement> | null;
+  income_requirements: null; // TODO [FASE 3]: income_requirements service removed
   pricing_results: PricingResult[];
   isLoading: boolean;
   error: string | null;

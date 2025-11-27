@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { Organization } from '@/types/database'
+import { BusinessProfile } from '@/types/business'
+import { useDashboardContext } from '../../layout'
 import type { CalculatorData } from '../page'
 
 /**
@@ -41,43 +42,29 @@ interface Recommendation {
 
 export default function ResultsPage() {
   const router = useRouter()
+  const { business } = useDashboardContext()
   const [data, setData] = useState<CalculatorData | null>(null)
-  const [organization, setOrganization] = useState<Organization | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     const calculatorData = sessionStorage.getItem('calculatorData')
     if (!calculatorData) {
-      router.push('/dashboard/calculator/new')
+      router.push('/dashboard/calculator')
       return
     }
     setData(JSON.parse(calculatorData))
   }, [router])
 
-  useEffect(() => {
-    const loadOrg = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      const { data: org } = await supabase
-        .from('organizations')
-        .select('*')
-        .eq('owner_id', user.id)
-        .single()
-
-      setOrganization(org)
-    }
-
-    loadOrg()
-  }, [])
+  // Calcular laborTimeInHours una vez para usar en múltiples lugares
+  const laborTimeInHours = data ? (data.laborTimeType === 'minutes' ? data.laborTime / 60 : data.laborTime) : 0
 
   // CALCULAR ANÁLISIS
   const analysis = useMemo(() => {
     if (!data) return null
 
     const totalMaterials = data.materials.reduce((sum, m) => sum + (m.quantity * m.unitPrice), 0)
-    const laborCost = (data.laborMinutes / 60) * data.hourlyRate
+    const laborCost = laborTimeInHours * data.hourlyRate
     const directCostPerUnit = totalMaterials + laborCost
 
     const totalOperativeExpenses = data.operativeExpenses.reduce((sum, exp) => {
@@ -95,7 +82,7 @@ export default function ResultsPage() {
 
     let platformCommissionAmount = 0
     let finalCostBeforeIVA = subtotalCostPerUnit
-    if (data.sellPlatform !== 'presencial') {
+    if (data.sellPlatformValue !== 'presencial') {
       platformCommissionAmount = subtotalCostPerUnit * (data.platformFee / 100)
       finalCostBeforeIVA = subtotalCostPerUnit + platformCommissionAmount
     }
@@ -118,7 +105,7 @@ export default function ResultsPage() {
     const breakevenUnits = marginContribution > 0 ? Math.ceil(0 / marginContribution) : 0
 
     const hoursPerMonth = data.hoursPerDay * data.daysPerWeek * 4.33
-    const hourlyRateActual = (finalPrice - finalCost) / (data.laborMinutes / 60)
+    const hourlyRateActual = laborTimeInHours > 0 ? (finalPrice - finalCost) / laborTimeInHours : 0
 
     const profitPerUnit = finalPrice - finalCost
     const netMarginPercentage = (profitPerUnit / finalPrice) * 100
@@ -184,15 +171,15 @@ export default function ResultsPage() {
   }, [analysis, data])
 
   const handleSaveProduct = async () => {
-    if (!organization || !data || !analysis) return
+    if (!business || !data || !analysis) return
 
     setSaving(true)
 
     try {
       const { data: product } = await supabase
-        .from('products')
+        .from('products_services')
         .insert({
-          organization_id: organization.id,
+          user_id: business.user_id,
           name: data.productName,
           base_cost: analysis.finalCost,
           final_price: analysis.finalPrice,
@@ -209,7 +196,7 @@ export default function ResultsPage() {
           product_id: product.id,
           name: m.name,
           quantity: m.quantity,
-          unit: m.unit,
+          unit: m.unitCustom || m.unitValue,
           unit_price: m.unitPrice,
           total_price: m.quantity * m.unitPrice,
         }))
@@ -356,7 +343,7 @@ export default function ResultsPage() {
           <p className="text-sm font-semibold text-gray-900 dark:text-white mb-4">Desglose de costos</p>
           
           <CostRow label="Materiales" value={analysis.directCostPerUnit} />
-          <CostRow label="Mano de obra" value={(data.laborMinutes / 60) * data.hourlyRate} />
+          <CostRow label="Mano de obra" value={laborTimeInHours * data.hourlyRate} />
           <CostRow label="Gastos operativos" value={analysis.operativePerUnit} />
           {analysis.equipmentPerUnit > 0 && <CostRow label="Equipos (amortización)" value={analysis.equipmentPerUnit} />}
           {analysis.platformCommissionAmount > 0 && <CostRow label="Comisiones" value={analysis.platformCommissionAmount} />}

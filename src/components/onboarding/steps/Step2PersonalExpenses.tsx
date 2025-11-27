@@ -54,7 +54,7 @@ export function Step2PersonalExpenses({ expenses, updateExpense }: Step2Props) {
         </p>
         <p className="text-sm text-green-800 mt-2">
           Tu negocio debe cubrir tus gastos personales. Si sabés cuánto necesitás para vivir, 
-          podés calcular precios realistas y no trabajar "de onda".
+          podés calcular precios realistas y no trabajar &quot;de onda&quot;.
         </p>
       </div>
 

@@ -172,8 +172,15 @@ export async function getPricingWithProductDetails(): Promise<
 
     if (error) throw error;
 
+    interface PricingResultWithProduct extends PricingResult {
+      products_services?: {
+        name: string;
+        type: string;
+      } | null;
+    }
+
     return (
-      data?.map((item: any) => ({
+      data?.map((item: PricingResultWithProduct) => ({
         ...item,
         product_name: item.products_services?.name || 'Unknown',
         product_type: item.products_services?.type || 'unknown',

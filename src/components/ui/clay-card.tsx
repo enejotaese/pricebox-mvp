@@ -64,6 +64,7 @@ export interface ClayCardProps
   extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof clayCardVariants> {
   children: React.ReactNode;
+  gradient?: string;
 }
 
 const ClayCard = React.forwardRef<HTMLDivElement, ClayCardProps>(

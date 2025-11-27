@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase/client'
-import { Organization, Product } from '@/types/database'
+import { BusinessProfile } from '@/types/business'
+import { useDashboardContext } from '../layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,34 +17,28 @@ import {
 import Link from 'next/link'
 
 export default function ProductsPage() {
-  const [organization, setOrganization] = useState<Organization | null>(null)
-  const [products, setProducts] = useState<Product[]>([])
+  const { business } = useDashboardContext()
+  const [products, setProducts] = useState<Array<{ id: string; name: string; [key: string]: unknown }>>([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState<string | null>(null)
 
   useEffect(() => {
     const loadProducts = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
+      if (!business) {
+        setLoading(false)
+        return
+      }
 
-      if (!user) return
-
-      const { data: org } = await supabase
-        .from('organizations')
+      // Obtener productos usando user_id (products_services está vinculado a user_id)
+      const { data: prods, error } = await supabase
+        .from('products_services')
         .select('*')
-        .eq('owner_id', user.id)
-        .single()
+        .eq('user_id', business.user_id)
+        .order('created_at', { ascending: false })
 
-      if (org) {
-        setOrganization(org)
-
-        const { data: prods } = await supabase
-          .from('products')
-          .select('*')
-          .eq('organization_id', org.id)
-          .order('created_at', { ascending: false })
-
+      if (error) {
+        console.error('Error loading products:', error)
+      } else {
         setProducts(prods || [])
       }
 
@@ -51,7 +46,7 @@ export default function ProductsPage() {
     }
 
     loadProducts()
-  }, [])
+  }, [business])
 
   const handleDelete = async (productId: string) => {
     if (!confirm('¿Estás seguro de que quieres eliminar este producto?'))
@@ -60,7 +55,7 @@ export default function ProductsPage() {
     setDeleting(productId)
 
     const { error } = await supabase
-      .from('products')
+      .from('products_services')
       .delete()
       .eq('id', productId)
 
@@ -110,10 +105,11 @@ export default function ProductsPage() {
               </TableHeader>
               <TableBody>
                 {products.map(product => {
+                  const p = product as { base_cost?: number; materials_cost?: number; labor_hours?: number; hourly_rate?: number; final_price?: number; profit_margin?: number; markup_percentage?: number }
                   const totalCost =
-                    (product.base_cost || 0) +
-                    (product.materials_cost || 0) +
-                    (product.labor_hours || 0) * (product.hourly_rate || 0)
+                    (p.base_cost || 0) +
+                    (p.materials_cost || 0) +
+                    (p.labor_hours || 0) * (p.hourly_rate || 0)
 
                   return (
                     <TableRow key={product.id}>
@@ -122,12 +118,12 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell>${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="font-bold text-blue-600">
-                        ${product.final_price?.toFixed(2)}
+                        ${p.final_price?.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-green-600 font-semibold">
-                        +${product.profit_margin?.toFixed(2)}
+                        +${p.profit_margin?.toFixed(2)}
                       </TableCell>
-                      <TableCell>{product.markup_percentage}%</TableCell>
+                      <TableCell>{p.markup_percentage}%</TableCell>
                       <TableCell>
                         <button
                           onClick={() => handleDelete(product.id)}

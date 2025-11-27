@@ -108,15 +108,6 @@ export {
 } from './pricingService';
 
 // ============================================
-// INCOME REQUIREMENT SERVICES
-// ============================================
-export {
-  getIncomeRequirements,
-  calculateAndSaveIncomeRequirements,
-  formatIncomeRequirementsForDisplay,
-} from './incomeRequirementService';
-
-// ============================================
 // CONTENT CALENDAR SERVICES
 // ============================================
 export {
