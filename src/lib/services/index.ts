@@ -9,10 +9,11 @@
 // ============================================
 // USER PROFILE SERVICES
 // ============================================
+// NOTA: user_profiles se crea automáticamente por trigger on_auth_user_created
+// Solo exportamos get/update, NO create
 export {
   getUserProfile,
   updateUserProfile,
-  createUserProfile,
 } from './user-profile';
 
 // ============================================

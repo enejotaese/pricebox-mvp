@@ -1,77 +1,144 @@
 /**
  * API ROUTE: Create Business Profile
  * Crea business_profile para un usuario recién registrado
- * Reemplaza el sistema antiguo de organizations
+ * 
+ * ARQUITECTURA:
+ * - user_profiles: Creado automáticamente por trigger on_auth_user_created
+ * - business_profiles: Creado por este endpoint
+ * 
+ * SEPARACIÓN DE RESPONSABILIDADES:
+ * - Trigger = crear user_profiles (no código)
+ * - Endpoint = verificar user_profiles existe + validar rol + crear business_profiles
+ * 
+ * ROLES:
+ * - 'client': Puede crear business_profiles (rol por defecto)
+ * - 'admin': Puede crear business_profiles
+ * - 'superadmin': NO puede crear business_profiles (solo gestión del sistema)
  */
 
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { NextRequest, NextResponse } from 'next/server';
-import { createUserProfile } from '@/lib/services/user-profile';
-import { createBusinessProfile } from '@/lib/services/business-profile';
+
+/**
+ * Códigos de error estandarizados
+ */
+enum ErrorCode {
+  USER_NOT_FOUND = 'USER_NOT_FOUND',
+  USER_PROFILE_NOT_FOUND = 'USER_PROFILE_NOT_FOUND',
+  UNAUTHORIZED_ROLE = 'UNAUTHORIZED_ROLE',
+  BUSINESS_PROFILE_EXISTS = 'BUSINESS_PROFILE_EXISTS',
+  INVALID_BUSINESS_NAME = 'INVALID_BUSINESS_NAME',
+  INVALID_BUSINESS_TYPE = 'INVALID_BUSINESS_TYPE',
+  BUSINESS_PROFILE_CREATION_FAILED = 'BUSINESS_PROFILE_CREATION_FAILED',
+  UNKNOWN_ERROR = 'UNKNOWN_ERROR',
+}
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { userId, businessName, businessType, creatorType, description } = body;
 
-    // Validaciones
+    // ============================================
+    // VALIDACIONES BÁSICAS
+    // ============================================
     if (!userId) {
       return NextResponse.json(
-        { error: 'userId es requerido' },
+        {
+          success: false,
+          error: 'userId es requerido',
+          code: ErrorCode.USER_NOT_FOUND,
+        },
         { status: 400 }
       );
     }
 
     if (!businessName || businessName.trim().length === 0) {
       return NextResponse.json(
-        { error: 'businessName es requerido' },
+        {
+          success: false,
+          error: 'businessName es requerido y no puede estar vacío',
+          code: ErrorCode.INVALID_BUSINESS_NAME,
+        },
         { status: 400 }
       );
     }
 
-    console.log('[create-organization] Creating business profile for user:', userId);
+    console.log('[create-organization] 📝 Creating business profile for user:', userId);
 
-    // 1. Verificar que el usuario existe en auth.users
+    // ============================================
+    // 1. VERIFICAR QUE EL USUARIO EXISTE EN auth.users
+    // ============================================
     const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(userId);
     
     if (authError || !authUser) {
-      console.error('[create-organization] User not found:', authError);
+      console.error('[create-organization] ❌ User not found in auth.users:', authError);
       return NextResponse.json(
-        { error: 'Usuario no encontrado en auth.users' },
+        {
+          success: false,
+          error: 'Usuario no encontrado en auth.users',
+          code: ErrorCode.USER_NOT_FOUND,
+          details: authError?.message,
+        },
         { status: 404 }
       );
     }
 
-    // 2. Verificar/crear user_profiles (debe existir por trigger, pero verificamos)
-    let userProfile;
-    try {
-      const { data: existingProfile } = await supabaseAdmin
-        .from('user_profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
+    console.log('[create-organization] ✅ User found in auth.users:', authUser.user.email);
 
-      if (!existingProfile) {
-        console.log('[create-organization] Creating user_profile (trigger may have failed)');
-        // Crear user_profile si no existe (el trigger debería haberlo hecho)
-        userProfile = await createUserProfile(userId, {
-          name: authUser.user.user_metadata?.full_name || authUser.user.email?.split('@')[0] || null,
-          country: 'Argentina',
-          currency: 'ARS',
-          time_zone: 'America/Argentina/Buenos_Aires',
-        });
-      } else {
-        userProfile = existingProfile;
-      }
-    } catch (profileError) {
-      console.error('[create-organization] Error with user_profile:', profileError);
+    // ============================================
+    // 2. VERIFICAR QUE user_profiles EXISTE (creado por trigger)
+    // ============================================
+    const { data: userProfile, error: profileError } = await supabaseAdmin
+      .from('user_profiles')
+      .select('id, user_role, name, country, currency')
+      .eq('id', userId)
+      .single();
+
+    if (profileError || !userProfile) {
+      console.error('[create-organization] ❌ user_profiles not found:', profileError);
       return NextResponse.json(
-        { error: 'Error al verificar/crear perfil de usuario' },
+        {
+          success: false,
+          error: 'user_profiles no encontrado. El trigger on_auth_user_created puede haber fallado.',
+          code: ErrorCode.USER_PROFILE_NOT_FOUND,
+          details: profileError?.message || 'Perfil no existe',
+          hint: 'Verificar logs de Supabase para el trigger on_auth_user_created',
+        },
         { status: 500 }
       );
     }
 
-    // 3. Verificar si ya existe business_profile
+    console.log('[create-organization] ✅ user_profiles exists:', {
+      id: userProfile.id,
+      role: userProfile.user_role,
+      name: userProfile.name,
+    });
+
+    // ============================================
+    // 3. VALIDAR user_role (solo 'client' y 'admin' pueden crear business_profiles)
+    // ============================================
+    const userRole = userProfile.user_role as 'client' | 'admin' | 'superadmin';
+    const allowedRoles: Array<'client' | 'admin'> = ['client', 'admin'];
+
+    if (!allowedRoles.includes(userRole as 'client' | 'admin')) {
+      console.error('[create-organization] ❌ Unauthorized role:', userRole);
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Rol '${userRole}' no tiene permisos para crear business_profiles. Solo 'client' y 'admin' pueden crear negocios.`,
+          code: ErrorCode.UNAUTHORIZED_ROLE,
+          userRole: userRole,
+          allowedRoles: allowedRoles,
+        },
+        { status: 403 }
+      );
+    }
+
+    console.log('[create-organization] ✅ User role validated:', userRole);
+
+    // ============================================
+    // 4. VERIFICAR SI YA EXISTE business_profile
+    // ============================================
     const { data: existingBusinessProfile } = await supabaseAdmin
       .from('business_profiles')
       .select('id')
@@ -79,19 +146,21 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (existingBusinessProfile) {
-      console.log('[create-organization] Business profile already exists:', existingBusinessProfile.id);
+      console.log('[create-organization] ℹ️ Business profile already exists:', existingBusinessProfile.id);
       return NextResponse.json(
         {
           success: true,
           businessProfileId: existingBusinessProfile.id,
+          userRole: userRole,
           message: 'Business profile ya existía',
         },
         { status: 200 }
       );
     }
 
-    // 4. Mapear businessType y creatorType a valores correctos
-    // El frontend puede enviar valores diferentes, los normalizamos
+    // ============================================
+    // 5. MAPEAR businessType y creatorType A VALORES CORRECTOS
+    // ============================================
     const businessTypeMap: Record<string, 'producto_fisico' | 'servicio' | 'digital' | 'mixto'> = {
       'producto_fisico': 'producto_fisico',
       'servicio': 'servicio',
@@ -117,8 +186,26 @@ export async function POST(request: NextRequest) {
     const mappedBusinessType = businessTypeMap[businessType || 'producto_fisico'] || 'producto_fisico';
     const mappedCreatorType = creatorTypeMap[creatorType || 'emprendedor_individual'] || 'emprendedor_individual';
 
-    // 5. Crear business_profile
-    // Usamos el servicio directamente, pero con admin client para bypass RLS
+    // Validar que el businessType mapeado es válido
+    if (!['producto_fisico', 'servicio', 'digital', 'mixto'].includes(mappedBusinessType)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `businessType inválido: ${businessType}. Valores permitidos: producto_fisico, servicio, digital, mixto`,
+          code: ErrorCode.INVALID_BUSINESS_TYPE,
+        },
+        { status: 400 }
+      );
+    }
+
+    console.log('[create-organization] 📋 Mapped values:', {
+      businessType: `${businessType} → ${mappedBusinessType}`,
+      creatorType: `${creatorType} → ${mappedCreatorType}`,
+    });
+
+    // ============================================
+    // 6. CREAR business_profile
+    // ============================================
     const businessProfileData = {
       business_name: businessName.trim(),
       business_type: mappedBusinessType,
@@ -128,6 +215,8 @@ export async function POST(request: NextRequest) {
       billable_hours_percentage: 0, // Se actualizará en onboarding paso 6
       is_onboarding_complete: false,
     };
+
+    console.log('[create-organization] 🚀 Creating business_profile...');
 
     const { data: newBusinessProfile, error: businessProfileError } = await supabaseAdmin
       .from('business_profiles')
@@ -139,26 +228,43 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (businessProfileError) {
-      console.error('[create-organization] Error creating business_profile:', businessProfileError);
+      console.error('[create-organization] ❌ Error creating business_profile:', businessProfileError);
       return NextResponse.json(
-        { error: `Error al crear business_profile: ${businessProfileError.message}` },
+        {
+          success: false,
+          error: `Error al crear business_profile: ${businessProfileError.message}`,
+          code: ErrorCode.BUSINESS_PROFILE_CREATION_FAILED,
+          details: businessProfileError,
+        },
         { status: 500 }
       );
     }
 
     if (!newBusinessProfile) {
       return NextResponse.json(
-        { error: 'No se pudo crear el business_profile' },
+        {
+          success: false,
+          error: 'No se pudo crear el business_profile',
+          code: ErrorCode.BUSINESS_PROFILE_CREATION_FAILED,
+        },
         { status: 500 }
       );
     }
 
-    console.log('[create-organization] ✅ Business profile created:', newBusinessProfile.id);
+    console.log('[create-organization] ✅ Business profile created successfully:', {
+      id: newBusinessProfile.id,
+      businessName: newBusinessProfile.business_name,
+      userRole: userRole,
+    });
 
+    // ============================================
+    // 7. RESPUESTA EXITOSA
+    // ============================================
     return NextResponse.json(
       {
         success: true,
         businessProfileId: newBusinessProfile.id,
+        userRole: userRole,
         message: 'Business profile creado correctamente',
       },
       { status: 201 }
@@ -166,7 +272,11 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[create-organization] ❌ Unexpected error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Error inesperado' },
+      {
+        success: false,
+        error: error instanceof Error ? error.message : 'Error inesperado',
+        code: ErrorCode.UNKNOWN_ERROR,
+      },
       { status: 500 }
     );
   }

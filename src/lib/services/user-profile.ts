@@ -2,6 +2,9 @@
  * SERVICIO: User Profile
  * CRUD operations para perfil personal del usuario
  * Respeta RLS: auth.uid() = id
+ * 
+ * NOTA: user_profiles se crea automáticamente por trigger on_auth_user_created
+ * Este servicio solo permite leer y actualizar, NO crear.
  */
 
 import { supabase } from '@/lib/supabase/client';
@@ -15,6 +18,7 @@ export interface UserProfile {
   country: string | null;
   currency: string;
   time_zone: string;
+  user_role: 'client' | 'admin' | 'superadmin';
   created_at: string;
   updated_at: string;
 }
@@ -31,6 +35,10 @@ export interface UpdateUserProfileData {
 
 /**
  * Obtener perfil de usuario
+ * 
+ * @param userId - ID del usuario
+ * @returns UserProfile si existe, null si no existe
+ * @throws Error si hay un problema con la consulta
  */
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   try {
@@ -46,7 +54,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 
     if (error) {
       if (error.code === 'PGRST116') {
-        // No encontrado
+        // No encontrado - esto es normal si el trigger aún no se ejecutó
         return null;
       }
       throw new Error(`Error al obtener perfil de usuario: ${error.message}`);
@@ -54,13 +62,18 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 
     return data as UserProfile;
   } catch (error) {
-    console.error('Error en getUserProfile:', error);
+    console.error('[getUserProfile] Error:', error);
     throw error instanceof Error ? error : new Error('Error desconocido al obtener perfil de usuario');
   }
 }
 
 /**
  * Actualizar perfil de usuario
+ * 
+ * @param userId - ID del usuario
+ * @param data - Datos a actualizar
+ * @returns UserProfile actualizado
+ * @throws Error si el perfil no existe o hay un problema con la actualización
  */
 export async function updateUserProfile(
   userId: string,
@@ -90,6 +103,9 @@ export async function updateUserProfile(
       .single();
 
     if (error) {
+      if (error.code === 'PGRST116') {
+        throw new Error('Perfil de usuario no encontrado. Debe crearse automáticamente por el trigger on_auth_user_created.');
+      }
       throw new Error(`Error al actualizar perfil de usuario: ${error.message}`);
     }
 
@@ -99,61 +115,7 @@ export async function updateUserProfile(
 
     return updatedProfile as UserProfile;
   } catch (error) {
-    console.error('Error en updateUserProfile:', error);
+    console.error('[updateUserProfile] Error:', error);
     throw error instanceof Error ? error : new Error('Error desconocido al actualizar perfil de usuario');
   }
 }
-
-/**
- * Crear perfil de usuario (solo si no existe)
- * Normalmente se crea automáticamente con el trigger, pero esta función es útil para casos edge
- */
-export async function createUserProfile(
-  userId: string,
-  data: {
-    name?: string | null;
-    country?: string;
-    currency?: string;
-    time_zone?: string;
-  } = {}
-): Promise<UserProfile> {
-  try {
-    if (!userId || userId.trim().length === 0) {
-      throw new Error('User ID es requerido');
-    }
-
-    // Verificar si ya existe
-    const existing = await getUserProfile(userId);
-    if (existing) {
-      return existing;
-    }
-
-    const profileData = {
-      id: userId,
-      name: data.name || null,
-      country: data.country || 'Argentina',
-      currency: data.currency || 'ARS',
-      time_zone: data.time_zone || 'America/Argentina/Buenos_Aires',
-    };
-
-    const { data: newProfile, error } = await supabase
-      .from('user_profiles')
-      .insert(profileData)
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(`Error al crear perfil de usuario: ${error.message}`);
-    }
-
-    if (!newProfile) {
-      throw new Error('No se pudo crear el perfil de usuario');
-    }
-
-    return newProfile as UserProfile;
-  } catch (error) {
-    console.error('Error en createUserProfile:', error);
-    throw error instanceof Error ? error : new Error('Error desconocido al crear perfil de usuario');
-  }
-}
-
