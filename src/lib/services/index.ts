@@ -1,0 +1,134 @@
+/**
+ * ÍNDICE DE SERVICIOS - EXPORTS CENTRALIZADOS
+ * Importa y exporta todos los servicios de base de datos
+ * Esto permite hacer: import { getBusinessProfile, createMaterial } from '@/lib/services'
+ * 
+ * NOTA: Solo exporta servicios NUEVOS (Nov 27). Servicios viejos fueron eliminados.
+ */
+
+// ============================================
+// USER PROFILE SERVICES
+// ============================================
+export {
+  getUserProfile,
+  updateUserProfile,
+  createUserProfile,
+} from './user-profile';
+
+// ============================================
+// BUSINESS PROFILE SERVICES (NUEVO)
+// ============================================
+export {
+  createBusinessProfile,
+  getBusinessProfile,
+  updateBusinessProfile,
+  deleteBusinessProfile,
+} from './business-profile';
+
+// ============================================
+// PERSONAL EXPENSES SERVICES (NUEVO)
+// ============================================
+export {
+  createPersonalExpenses,
+  getPersonalExpenses,
+  updatePersonalExpense,
+} from './personal-expenses';
+
+// ============================================
+// BUSINESS FIXED EXPENSES SERVICES (NUEVO)
+// ============================================
+export {
+  createBusinessExpenses,
+  getBusinessExpenses,
+} from './business-fixed-expenses';
+
+// ============================================
+// EQUIPMENT SERVICES (NUEVO)
+// ============================================
+export {
+  createEquipment,
+  getEquipment,
+  deleteEquipment,
+} from './equipment';
+
+// ============================================
+// EXTERNAL COLLABORATORS SERVICES (NUEVO)
+// ============================================
+export {
+  createCollaborator,
+  getCollaborators,
+} from './external-collaborators';
+
+// ============================================
+// PRODUCT/SERVICE SERVICES
+// ============================================
+export {
+  getProductsServices,
+  getProductService,
+  createProductService,
+  updateProductService,
+  deleteProductService,
+  countProductsAndServices,
+} from './productServiceService';
+
+// ============================================
+// MATERIAL SERVICES
+// ============================================
+export {
+  getMaterials,
+  createMaterial,
+  updateMaterial,
+  deleteMaterial,
+  addMaterialToProduct,
+  getProductMaterials,
+  calculateProductMaterialsCost,
+  removeProductMaterial,
+} from './materialService';
+
+// ============================================
+// PRICING SERVICES
+// ============================================
+export {
+  getPricingResults,
+  getPricingResult,
+  calculateAndSavePricing,
+  getPricingWithProductDetails,
+  formatPrice,
+} from './pricingService';
+
+// ============================================
+// INCOME REQUIREMENT SERVICES
+// ============================================
+export {
+  getIncomeRequirements,
+  calculateAndSaveIncomeRequirements,
+  formatIncomeRequirementsForDisplay,
+} from './incomeRequirementService';
+
+// ============================================
+// CONTENT CALENDAR SERVICES
+// ============================================
+export {
+  getContentCalendarByDateRange,
+  getContentCalendarAll,
+  createContentCalendarItem,
+  updateContentCalendarItem,
+  deleteContentCalendarItem,
+  markContentAsPublished,
+  markContentAsSkipped,
+  getContentByPlatform,
+  countPendingContent,
+  getContentCalendarStats,
+} from './contentCalendarService';
+
+// ============================================
+// SUPPORT REQUEST SERVICES
+// ============================================
+export {
+  getSupportRequests,
+  createSupportRequest,
+  updateSupportRequestStatus,
+  getNewSupportRequests,
+  countPendingSupportRequests,
+  getExternalCollaborators,
+} from './supportService';

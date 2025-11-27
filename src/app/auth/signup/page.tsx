@@ -50,31 +50,36 @@ export default function SignUpPage() {
 
       await new Promise(resolve => setTimeout(resolve, 2000))
 
-      const orgResponse = await fetch('/api/auth/create-organization', {
+      // Crear business_profile básico (se completará en onboarding)
+      const businessName = email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1) + ' Negocio';
+      
+      const businessProfileResponse = await fetch('/api/auth/create-organization', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          user_id: userId,
-          email: email,
-          full_name: email.split('@')[0],
+          userId: userId,
+          businessName: businessName,
+          businessType: 'producto_fisico', // Valor por defecto, se actualizará en onboarding
+          creatorType: 'emprendedor_individual', // Valor por defecto, se actualizará en onboarding
+          description: null,
         }),
       })
 
-      if (!orgResponse.ok) {
-        const errorData = await orgResponse.json()
-        console.error('Error creating organization:', errorData)
-        throw new Error(errorData.error || 'Error al crear organización')
+      if (!businessProfileResponse.ok) {
+        const errorData = await businessProfileResponse.json()
+        console.error('Error creating business profile:', errorData)
+        throw new Error(errorData.error || 'Error al crear perfil de negocio')
       }
 
-      const orgData = await orgResponse.json()
+      const businessProfileData = await businessProfileResponse.json()
 
-      if (!orgData.success) {
-        throw new Error('No se pudo crear la organización')
+      if (!businessProfileData.success) {
+        throw new Error('No se pudo crear el perfil de negocio')
       }
 
-      console.log('Organization created:', orgData.organization_id)
+      console.log('Business profile created:', businessProfileData.businessProfileId)
 
       await new Promise(resolve => setTimeout(resolve, 1000))
 
@@ -86,9 +91,9 @@ export default function SignUpPage() {
 
       router.push('/onboarding/setup-profile')
 
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error during signup:', error)
-      setError(error.message || 'Error al registrarse')
+      setError(error instanceof Error ? error.message : 'Error al registrarse')
       setLoading(false)
     }
   }

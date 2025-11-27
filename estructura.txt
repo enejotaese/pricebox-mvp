@@ -1,0 +1,70 @@
+src/
+├── app
+│   ├── api
+│   │   └── auth
+│   │       └── create-organization
+│   ├── auth
+│   │   ├── callback
+│   │   │   ├── page.tsx
+│   │   │   └── route.ts
+│   │   ├── login
+│   │   │   └── page.tsx
+│   │   └── signup
+│   │       └── page.tsx
+│   ├── calculator
+│   │   ├── layout.tsx
+│   │   └── step1
+│   │       └── page.tsx
+│   ├── dashboard
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── layout-wrapper.tsx
+│   ├── layout.tsx
+│   └── page.tsx
+├── components
+│   ├── calculator
+│   │   ├── CalculatorStep.tsx
+│   │   ├── FieldHint.tsx
+│   │   ├── LivePreview.tsx
+│   │   ├── ProductEditor.tsx
+│   │   └── SelectWithCustom.tsx
+│   ├── icons.tsx
+│   ├── mode-toggle.tsx
+│   ├── theme-provider.tsx
+│   └── ui
+│       ├── badge.tsx
+│       ├── button.tsx
+│       ├── card.tsx
+│       ├── clay-button.tsx
+│       ├── clay-card.tsx
+│       ├── clay-input.tsx
+│       ├── dropdown-menu.tsx
+│       ├── input.tsx
+│       ├── label.tsx
+│       ├── select.tsx
+│       └── table.tsx
+├── config
+│   └── site.ts
+├── constants
+│   └── calculator.ts
+├── contexts
+│   └── CalculatorContext.tsx
+├── env.mjs
+├── hooks
+│   └── useCalculator.ts
+├── lib
+│   ├── services
+│   │   ├── calculations.ts
+│   │   └── validators.ts
+│   ├── supabase
+│   │   ├── admin.ts
+│   │   ├── client.ts
+│   │   └── profile.ts
+│   ├── types
+│   │   └── index.ts
+│   └── utils.ts
+├── styles
+│   └── globals.css
+└── types
+
+25 directories, 43 files

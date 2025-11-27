@@ -244,8 +244,8 @@ export default function ResultsPage() {
           router.push('/dashboard')
         }, 1500)
       }
-    } catch (error: any) {
-      alert('Error al guardar: ' + error.message)
+    } catch (error) {
+      alert('Error al guardar: ' + (error instanceof Error ? error.message : 'Error desconocido'))
     } finally {
       setSaving(false)
     }

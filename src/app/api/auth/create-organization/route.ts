@@ -1,153 +1,173 @@
-import { supabaseAdmin } from '@/lib/supabase/admin'
-import { NextRequest, NextResponse } from 'next/server'
-import crypto from 'crypto'
+/**
+ * API ROUTE: Create Business Profile
+ * Crea business_profile para un usuario recién registrado
+ * Reemplaza el sistema antiguo de organizations
+ */
+
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { NextRequest, NextResponse } from 'next/server';
+import { createUserProfile } from '@/lib/services/user-profile';
+import { createBusinessProfile } from '@/lib/services/business-profile';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { user_id, email, full_name } = body
+    const body = await request.json();
+    const { userId, businessName, businessType, creatorType, description } = body;
 
-    if (!user_id) {
+    // Validaciones
+    if (!userId) {
       return NextResponse.json(
-        { error: 'user_id es requerido' },
+        { error: 'userId es requerido' },
         { status: 400 }
-      )
+      );
     }
 
-    console.log('Creating organization for user:', user_id)
+    if (!businessName || businessName.trim().length === 0) {
+      return NextResponse.json(
+        { error: 'businessName es requerido' },
+        { status: 400 }
+      );
+    }
 
-    // 1. VERIFICAR SI YA EXISTE (evitar duplicados)
-    const { data: existingOrg, error: checkError } = await supabaseAdmin
-      .from('organizations')
-      .select('id')
-      .eq('owner_id', user_id)
-      .single()
+    console.log('[create-organization] Creating business profile for user:', userId);
 
-    if (!checkError && existingOrg) {
-      console.log('✅ Organization already exists:', existingOrg.id)
-      
-      // Crear profile si no existe
+    // 1. Verificar que el usuario existe en auth.users
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    
+    if (authError || !authUser) {
+      console.error('[create-organization] User not found:', authError);
+      return NextResponse.json(
+        { error: 'Usuario no encontrado en auth.users' },
+        { status: 404 }
+      );
+    }
+
+    // 2. Verificar/crear user_profiles (debe existir por trigger, pero verificamos)
+    let userProfile;
+    try {
       const { data: existingProfile } = await supabaseAdmin
-        .from('organization_profiles')
-        .select('id')
-        .eq('organization_id', existingOrg.id)
-        .single()
+        .from('user_profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
 
       if (!existingProfile) {
-        await supabaseAdmin
-          .from('organization_profiles')
-          .insert({
-            organization_id: existingOrg.id,
-            ideal_monthly_salary: 0,
-            fixed_costs: 0,
-            variable_costs: 0,
-            province: 'Buenos Aires',
-            socioeconomic_level: 'medium',
-            is_setup_complete: false,
-          })
+        console.log('[create-organization] Creating user_profile (trigger may have failed)');
+        // Crear user_profile si no existe (el trigger debería haberlo hecho)
+        userProfile = await createUserProfile(userId, {
+          name: authUser.user.user_metadata?.full_name || authUser.user.email?.split('@')[0] || null,
+          country: 'Argentina',
+          currency: 'ARS',
+          time_zone: 'America/Argentina/Buenos_Aires',
+        });
+      } else {
+        userProfile = existingProfile;
       }
-
+    } catch (profileError) {
+      console.error('[create-organization] Error with user_profile:', profileError);
       return NextResponse.json(
-        { 
-          success: true, 
-          organization_id: existingOrg.id,
-          message: 'Organización ya existía'
+        { error: 'Error al verificar/crear perfil de usuario' },
+        { status: 500 }
+      );
+    }
+
+    // 3. Verificar si ya existe business_profile
+    const { data: existingBusinessProfile } = await supabaseAdmin
+      .from('business_profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+
+    if (existingBusinessProfile) {
+      console.log('[create-organization] Business profile already exists:', existingBusinessProfile.id);
+      return NextResponse.json(
+        {
+          success: true,
+          businessProfileId: existingBusinessProfile.id,
+          message: 'Business profile ya existía',
         },
         { status: 200 }
-      )
+      );
     }
 
-    // 2. CREAR NUEVA ORGANIZACIÓN
-    const emailBase = email?.split('@')[0] || 'usuario'
-    const timestamp = Date.now().toString(36)
-    const randomStr = crypto.randomBytes(4).toString('hex')
-    const slug = `${emailBase}-${timestamp}-${randomStr}`.toLowerCase().substring(0, 100)
+    // 4. Mapear businessType y creatorType a valores correctos
+    // El frontend puede enviar valores diferentes, los normalizamos
+    const businessTypeMap: Record<string, 'producto_fisico' | 'servicio' | 'digital' | 'mixto'> = {
+      'producto_fisico': 'producto_fisico',
+      'servicio': 'servicio',
+      'digital': 'digital',
+      'mixto': 'mixto',
+      // Valores legacy
+      'productos': 'producto_fisico',
+      'servicios': 'servicio',
+    };
 
-    console.log('Generated slug:', slug)
+    const creatorTypeMap: Record<string, 'emprendedor_individual' | 'freelancer' | 'pequeno_negocio' | 'artista_artesano' | 'creador_contenido' | 'otro'> = {
+      'emprendedor_individual': 'emprendedor_individual',
+      'freelancer': 'freelancer',
+      'pequeno_negocio': 'pequeno_negocio',
+      'artista_artesano': 'artista_artesano',
+      'creador_contenido': 'creador_contenido',
+      'otro': 'otro',
+      // Valores legacy
+      'creador': 'emprendedor_individual',
+      'revendedor': 'emprendedor_individual',
+    };
 
-    const { data: org, error: orgError } = await supabaseAdmin
-      .from('organizations')
+    const mappedBusinessType = businessTypeMap[businessType || 'producto_fisico'] || 'producto_fisico';
+    const mappedCreatorType = creatorTypeMap[creatorType || 'emprendedor_individual'] || 'emprendedor_individual';
+
+    // 5. Crear business_profile
+    // Usamos el servicio directamente, pero con admin client para bypass RLS
+    const businessProfileData = {
+      business_name: businessName.trim(),
+      business_type: mappedBusinessType,
+      creator_type: mappedCreatorType,
+      description: description?.trim() || null,
+      monthly_available_hours: 0, // Se actualizará en onboarding paso 6
+      billable_hours_percentage: 0, // Se actualizará en onboarding paso 6
+      is_onboarding_complete: false,
+    };
+
+    const { data: newBusinessProfile, error: businessProfileError } = await supabaseAdmin
+      .from('business_profiles')
       .insert({
-        owner_id: user_id,
-        name: full_name || 'Mi Negocio',
-        slug: slug,
+        user_id: userId,
+        ...businessProfileData,
       })
       .select()
-      .single()
+      .single();
 
-    if (orgError) {
-      console.error('❌ Organization error:', orgError)
-      
-      // Si es error de constraint unique, el trigger ya creó la org
-      if (orgError.code === '23505' && orgError.details?.includes('owner_id')) {
-        console.log('Organization already created by trigger, fetching it...')
-        
-        const { data: org2 } = await supabaseAdmin
-          .from('organizations')
-          .select('id')
-          .eq('owner_id', user_id)
-          .single()
-
-        if (org2) {
-          return NextResponse.json(
-            { 
-              success: true, 
-              organization_id: org2.id,
-              message: 'Organización creada por trigger'
-            },
-            { status: 200 }
-          )
-        }
-      }
-
+    if (businessProfileError) {
+      console.error('[create-organization] Error creating business_profile:', businessProfileError);
       return NextResponse.json(
-        { error: `Error al crear organización: ${orgError.message}` },
+        { error: `Error al crear business_profile: ${businessProfileError.message}` },
         { status: 500 }
-      )
+      );
     }
 
-    if (!org) {
+    if (!newBusinessProfile) {
       return NextResponse.json(
-        { error: 'No se creó la organización' },
+        { error: 'No se pudo crear el business_profile' },
         { status: 500 }
-      )
+      );
     }
 
-    console.log('✅ Organization created:', org.id)
-
-    // 3. CREAR PROFILE
-    const { error: profileError } = await supabaseAdmin
-      .from('organization_profiles')
-      .insert({
-        organization_id: org.id,
-        ideal_monthly_salary: 0,
-        fixed_costs: 0,
-        variable_costs: 0,
-        province: 'Buenos Aires',
-        socioeconomic_level: 'medium',
-        is_setup_complete: false,
-      })
-
-    if (profileError) {
-      console.error('⚠️ Profile error:', profileError)
-    }
-
-    console.log('✅ Profile created')
+    console.log('[create-organization] ✅ Business profile created:', newBusinessProfile.id);
 
     return NextResponse.json(
-      { 
-        success: true, 
-        organization_id: org.id,
-        message: 'Organización y perfil creados correctamente'
+      {
+        success: true,
+        businessProfileId: newBusinessProfile.id,
+        message: 'Business profile creado correctamente',
       },
-      { status: 200 }
-    )
-
-  } catch (error: any) {
-    console.error('❌ Unexpected error:', error)
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error('[create-organization] ❌ Unexpected error:', error);
     return NextResponse.json(
-      { error: error.message || 'Error inesperado' },
+      { error: error instanceof Error ? error.message : 'Error inesperado' },
       { status: 500 }
-    )
+    );
   }
 }

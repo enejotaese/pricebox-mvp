@@ -13,7 +13,7 @@ interface DashboardData {
   totalEarnings: number
   fixedCosts: number
   variableCosts: number
-  products: any[]
+  products: Array<{ id: string; name: string; [key: string]: unknown }>
 }
 
 export default function DashboardPage() {
@@ -79,7 +79,7 @@ export default function DashboardPage() {
         }
 
         // Calcular totales
-        const totalEarnings = products?.reduce((sum: number, p: any) => {
+        const totalEarnings = products?.reduce((sum: number, p: { [key: string]: unknown }) => {
           return sum + (p.profit_margin || 0)
         }, 0) || 0
 

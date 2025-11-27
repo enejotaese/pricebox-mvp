@@ -1,0 +1,49 @@
+.
+├── LICENSE
+├── README.md
+├── STRUCTURE.md
+├── STRUCTURE.txt
+├── components.json
+├── next-env.d.ts
+├── next.config.js
+├── package-lock.json
+├── package.json
+├── pnpm-lock.yaml
+├── postcss.config.js
+├── prettier.config.js
+├── public
+│   └── favicon.ico
+├── src
+│   ├── app
+│   │   ├── api
+│   │   ├── auth
+│   │   ├── dashboard
+│   │   ├── layout-wrapper.tsx
+│   │   ├── layout.tsx
+│   │   ├── onboarding
+│   │   └── page.tsx
+│   ├── components
+│   │   ├── calculator
+│   │   ├── icons.tsx
+│   │   ├── mode-toggle.tsx
+│   │   ├── theme-provider.tsx
+│   │   └── ui
+│   ├── config
+│   │   └── site.ts
+│   ├── constants
+│   │   └── calculator.ts
+│   ├── env.mjs
+│   ├── hooks
+│   │   └── useCalculator.ts
+│   ├── lib
+│   │   ├── supabase
+│   │   └── utils.ts
+│   ├── styles
+│   │   └── globals.css
+│   └── types
+│       ├── index.d.ts
+│       └── profile.ts
+├── tailwind.config.js
+└── tsconfig.json
+
+18 directories, 29 files

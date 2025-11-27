@@ -1,0 +1,584 @@
+🎯 REGLAS DEL PROYECTO: Kit de Supervivencia Emprendedora
+Configuración de Cursor - Sistema Único y Definitivo
+📊 STACK TECNOLÓGICO (Tu proyecto - NO CAMBIAR)
+Frontend Stack:
+
+Next.js 14.1 (App Router)
+
+React 18.2
+
+TypeScript 5.3 (strict mode)
+
+Tailwind CSS 3.4
+
+Claymorphism Design System (custom shadows)
+
+UI Components:
+
+Radix UI + Custom Clay Components
+
+lucide-react (iconos)
+
+React Hook Form + Zod (formularios y validación)
+
+Backend & BD:
+
+Supabase (PostgreSQL)
+
+Row Level Security (RLS) en todas las tablas
+
+Auth con Supabase Auth Helpers
+
+Path Aliases:
+
+@/* → ./src/* (USAR SIEMPRE)
+
+🏗️ ESTRUCTURA DE CARPETAS (Tu proyecto ACTUAL)
+text
+src/
+├── app/
+│   ├── page.tsx                          # Home
+│   ├── layout.tsx                        # Root layout con Providers
+│   ├── api/
+│   │   └── auth/initialize/route.ts      # API inicialización
+│   ├── auth/
+│   │   ├── login/page.tsx
+│   │   ├── signup/page.tsx
+│   │   └── callback/page.tsx
+│   └── dashboard/
+│       ├── layout.tsx
+│       ├── page.tsx                      # Dashboard principal
+│       ├── products/page.tsx
+│       └── calculator/
+│           ├── page.tsx                  # Vista calculadora
+│           ├── new/page.tsx              # Nueva calculadora
+│           └── results/page.tsx          # Resultados
+│
+├── components/
+│   ├── ui/
+│   │   ├── clay-button.tsx              # Botón claymorphism
+│   │   ├── clay-input.tsx               # Input claymorphism
+│   │   ├── clay-textarea.tsx            # Textarea claymorphism
+│   │   ├── clay-badge.tsx               # Badge claymorphism
+│   │   ├── clay-card.tsx                # Card claymorphism
+│   │   └── input.tsx                    # Input base (Radix)
+│   │
+│   ├── calculator/
+│   │   └── CalculatorStep.tsx           # Componente paso formulario
+│   │
+│   ├── onboarding/
+│   │   ├── OnboardingLayout.tsx         # Layout 8 pasos
+│   │   └── steps/
+│   │       ├── Step1BusinessInfo.tsx    # Tipo negocio
+│   │       ├── Step2PersonalExpenses.tsx
+│   │       ├── Step3BusinessExpenses.tsx
+│   │       ├── Step4Equipment.tsx
+│   │       ├── Step5Collaborators.tsx
+│   │       ├── Step6Availability.tsx
+│   │       └── Step7and8Final.tsx
+│   │
+│   └── providers.tsx                    # Context providers
+│
+├── lib/
+│   ├── calculation/                     # LÓGICA DE PRECIOS
+│   ├── services/                        # Servicios Supabase
+│   ├── supabase/                        # Cliente Supabase
+│   ├── types/                           # Types compartidos
+│   └── utils.ts                         # Funciones helper
+│
+├── types/
+│   └── profile.ts                       # Tipos de usuario
+│
+└── styles/
+    └── globals.css                      # Estilos globales
+🗄️ BASE DE DATOS: TABLAS SUPABASE (Tu BD ACTUAL)
+Tablas existentes (12 total):
+
+business_profiles - Perfil del negocio del usuario
+
+personal_expenses - Gastos personales (Paso 2)
+
+business_fixed_expenses - Gastos fijos negocio (Paso 3)
+
+equipment - Equipos/deprecación (Paso 4)
+
+external_collaborators - Colaboradores externos (Paso 5)
+
+income_requirements - Requerimientos de ingreso
+
+products_services - Productos y servicios (Pasos 7 y 8)
+
+materials - Materiales para productos
+
+product_materials - Relación productos-materiales
+
+pricing_results - Resultados de cálculos
+
+content_calendar - Calendario de contenidos
+
+support_requests - Solicitudes de soporte
+
+Todas las tablas tienen:
+
+RLS habilitado (Row Level Security)
+
+Auth con auth.uid() = user_id
+
+Permisos CRUD basados en usuario
+
+🎨 SISTEMA DE DISEÑO: CLAYMORPHISM (Tu implementación)
+Colores Primarios (Tailwind)
+text
+primary: Púrpura (500: #a855f7, 600: #9333ea, 700: #7e22ce)
+secondary: Rosa (500: #ec4899, 600: #db2777, 700: #be185d)
+Sombras Clay (Tailwind extendidas - TUS VALORES)
+text
+shadow-clay-sm: 4px 4px 8px rgba(163, 177, 198, 0.25), -4px -4px 8px rgba(255, 255, 255, 0.7)
+shadow-clay: 8px 8px 16px rgba(163, 177, 198, 0.3), -8px -8px 16px rgba(255, 255, 255, 0.8)
+shadow-clay-lg: 12px 12px 24px rgba(163, 177, 198, 0.35), -12px -12px 24px rgba(255, 255, 255, 0.85)
+shadow-clay-inset: inset 4px 4px 8px rgba(163, 177, 198, 0.2), inset -4px -4px 8px rgba(255, 255, 255, 0.7)
+Border Radius (Tu config)
+text
+sm: 12px
+md: 16px
+lg: 20px
+xl: 24px
+2xl: 28px
+Espaciado (Tu config)
+text
+xs: 4px
+sm: 8px
+md: 12px
+lg: 16px
+xl: 20px
+2xl: 24px
+3xl: 32px
+4xl: 40px
+Componentes Clay Creados (REUTILIZAR SIEMPRE)
+text
+- ClayButton: shadow-clay, rounded-lg, con variants
+- ClayInput: shadow-clay-inset, rounded-md
+- ClayTextarea: shadow-clay-inset, rounded-md
+- ClayBadge: shadow-clay-sm, rounded-lg
+- ClayCard: shadow-clay, rounded-lg, p-6
+Animaciones Definidas (Tu config)
+text
+slideInUp: 0.4s ease-out
+slideInDown: 0.4s ease-out
+fadeIn: 0.3s ease-in
+pulse-glow: 2s ease-in-out infinite
+📝 CONVENCIONES DE CÓDIGO (Tu proyecto)
+Estructura de Componentes React
+typescript
+// 1. Imports (React → Librerías → Local)
+import type { ReactNode } from 'react';
+import { Button } from '@radix-ui/react-button';
+import { useAuthContext } from '@/components/providers';
+import { ClayButton } from '@/components/ui/clay-button';
+
+// 2. Types / Interfaces
+interface ComponentProps {
+  label: string;
+  onClick: () => void;
+  children?: ReactNode;
+  className?: string;
+}
+
+// 3. Componente
+export const MyComponent = ({
+  label,
+  onClick,
+  children,
+  className = '',
+}: ComponentProps) => {
+  return (
+    <div className={`rounded-lg shadow-clay p-6 ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+// 4. Default export
+export default MyComponent;
+Naming Conventions
+Componentes: PascalCase (MyComponent.tsx)
+
+Archivos: kebab-case (my-component.tsx)
+
+Variables/funciones: camelCase
+
+Constantes: UPPER_SNAKE_CASE (solo estáticos)
+
+Booleans: isActive, hasError, canSubmit
+
+Interfaces: PascalCase (ComponentProps)
+
+TypeScript SIEMPRE
+typescript
+// ✅ CORRECTO
+const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  // ...
+};
+
+interface Props {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+// ❌ EVITAR
+const handleClick = (e: any) => { };
+const x: any = 'value';
+🧩 COMPONENTES UI CLAY (Tus componentes - REUTILIZAR)
+ClayButton
+text
+- Props: label, onClick, disabled, variant, className
+- Variantes: primary (púrpura), secondary (rosa), outline
+- Sombra: shadow-clay, hover:shadow-clay-inset
+- Border radius: rounded-lg
+ClayInput
+text
+- Props: label, placeholder, type, value, onChange, error, className
+- Sombra: shadow-clay-inset
+- Error: text-red-500, border-red-400
+- Border radius: rounded-md
+ClayCard
+text
+- Props: title, children, className
+- Sombra: shadow-clay
+- Padding: p-6
+- Border radius: rounded-lg
+ClayBadge
+text
+- Props: label, variant, className
+- Sombra: shadow-clay-sm
+- Variantes: success (verde), warning (naranja), error (rojo)
+ClayTextarea
+text
+- Props: label, placeholder, value, onChange, error, className
+- Sombra: shadow-clay-inset
+- Border radius: rounded-md
+🧮 LÓGICA DE CÁLCULOS (CRÍTICA - TU CEREBRO AQUÍ)
+Ubicación: src/lib/calculation/
+
+Fórmulas Clave
+typescript
+// GASTOS MENSUALES TOTALES
+monthly_total = personal_expenses + 
+                business_fixed_expenses + 
+                equipment_depreciation + 
+                collaborators_cost
+
+// HORAS FACTURABLES AL MES
+billable_hours_per_month = hours_per_week * 4.33 * billable_percentage / 100
+
+// TARIFA MÍNIMA POR HORA
+min_hourly_rate = monthly_total / billable_hours_per_month
+
+// COSTO UNITARIO (PRODUCTOS)
+unit_cost = material_cost_per_unit + 
+            (monthly_fixed_expenses / estimated_monthly_units) + 
+            (min_hourly_rate / 60) * hours_per_unit
+
+// PRECIO RECOMENDADO (con margen)
+recommended_price = unit_cost * 1.3  // 30% margen
+Lo que TÚ DEFINES (No Cursor)
+✅ Variables de entrada (gastos, horas, materiales)
+
+✅ Fórmulas matemáticas
+
+✅ Validaciones de negocio
+
+✅ Redondeos y precisión
+
+Lo que CURSOR PUEDE AYUDAR
+✅ Implementar fórmulas ya definidas
+
+✅ Escribir tests
+
+✅ Refactoring
+
+📊 FLUJO DEL ONBOARDING (8 Pasos - Tu app)
+Ruta: /app/onboarding/setup-profile/page.tsx
+
+Paso 1: Tipo negocio (products/services/mixed)
+
+Paso 2: Gastos personales mensuales
+
+Paso 3: Gastos fijos del negocio
+
+Paso 4: Equipos y depreciación
+
+Paso 5: Colaboradores externos
+
+Paso 6: Disponibilidad (horas/semana, % facturable)
+
+Paso 7: Productos (materiales, cantidad por unidad)
+
+Paso 8: Servicios (horas por servicio)
+
+Resumen: Mostrar resultados y guardar en BD
+
+Estado: Guardar en Context durante flujo, guardar en Supabase al finalizar
+
+🔐 SEGURIDAD & RLS (Tu setup Supabase)
+RLS Policies (Aplicadas a TODAS las tablas)
+sql
+-- SELECT (lectura)
+SELECT: auth.uid() = user_id
+
+-- INSERT (creación)
+WITH CHECK: auth.uid() = user_id
+
+-- UPDATE (edición)
+SELECT + WITH CHECK: auth.uid() = user_id
+
+-- DELETE (eliminación)
+SELECT: auth.uid() = user_id
+NUNCA
+typescript
+// ❌ Hardcodear API keys
+const SUPABASE_KEY = 'eyJhbGciOi...'; // MAL
+
+// ❌ Confiar en datos del cliente sin validar
+const user = JSON.parse(localStorage.getItem('user')); // MAL
+
+// ❌ Llamadas a Supabase sin error handling
+const data = await supabase.from('users').select('*');
+
+// ❌ Exponer datos sensibles en componentes
+SIEMPRE
+typescript
+// ✅ Usar variables de entorno
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// ✅ Validar con Zod antes de guardar
+const schema = z.object({ email: z.string().email() });
+
+// ✅ Error handling en llamadas Supabase
+const { data, error } = await supabase.from('users').select('*');
+if (error) throw new Error(error.message);
+
+// ✅ Usar Context para auth
+const { user, isLoading } = useAuthContext();
+🔄 FLUJO DE DATOS (Arquitectura)
+text
+UI Component
+    ↓
+React Hook Form (validación con Zod)
+    ↓
+Context (estado efímero durante formulario)
+    ↓
+Supabase Cliente (@/lib/services/)
+    ↓
+RLS Policy (validación en BD)
+    ↓
+PostgreSQL (almacenamiento)
+Patrón para CRUD Operaciones
+typescript
+// Archivo: src/lib/services/[tabla].ts
+
+// 1. Crear
+export const createItem = async (item: ItemInput): Promise<Item> => {
+  const { data, error } = await supabase
+    .from('items')
+    .insert([{ ...item, user_id: userId }])
+    .select()
+    .single();
+  
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+// 2. Leer
+export const getItems = async (): Promise<Item[]> => {
+  const { data, error } = await supabase
+    .from('items')
+    .select('*')
+    .eq('user_id', userId);
+  
+  if (error) throw new Error(error.message);
+  return data || [];
+};
+
+// 3. Actualizar
+export const updateItem = async (id: string, updates: Partial<Item>): Promise<Item> => {
+  const { data, error } = await supabase
+    .from('items')
+    .update(updates)
+    .eq('id', id)
+    .eq('user_id', userId)
+    .select()
+    .single();
+  
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+// 4. Eliminar
+export const deleteItem = async (id: string): Promise<void> => {
+  const { error } = await supabase
+    .from('items')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', userId);
+  
+  if (error) throw new Error(error.message);
+};
+📂 UBICACIONES CLAVE EN TU PROYECTO
+Qué	Dónde
+Componentes Clay	src/components/ui/clay-*.tsx
+Pasos Onboarding	src/components/onboarding/steps/
+Lógica de precios	src/lib/calculation/
+Servicios Supabase	src/lib/services/
+Cliente Supabase	src/lib/supabase/
+Types compartidos	src/lib/types/
+Utilidades	src/lib/utils.ts
+Types de usuario	src/types/profile.ts
+Providers (Context)	src/components/providers.tsx
+Estilos globales	src/styles/globals.css
+✅ CUANDO USAR CURSOR vs TU CEREBRO
+✅ USA CURSOR PARA:
+Generar componentes Clay boilerplate (button, input, card)
+
+Implementar pasos del onboarding (UI)
+
+Escribir servicios CRUD en src/lib/services/
+
+Debugging cuando algo rompe
+
+Tests unitarios
+
+Refactoring de imports
+
+Traducir diseño → componentes
+
+🧠 USA TU CEREBRO PARA:
+LÓGICA DE CÁLCULOS (fórmulas de precios)
+
+DECISIONES DE ARQUITECTURA (qué guardar dónde)
+
+FLUJOS DE USUARIO (orden de pasos)
+
+VALIDACIONES DE NEGOCIO (reglas de precios)
+
+DECISIONES DE DISEÑO (colores, layout)
+
+🚫 ERRORES COMUNES A EVITAR
+Error #1: Lógica de cálculos en componentes
+typescript
+// ❌ MAL
+export const MyComponent = () => {
+  const [result, setResult] = useState(0);
+  const handleCalc = () => {
+    setResult((monthly / hours) * rate); // Lógica acá
+  };
+};
+
+// ✅ BIEN
+export const calculatePrice = (monthly: number, hours: number) => {
+  return (monthly / hours) * rate; // Función pura
+};
+
+export const MyComponent = () => {
+  const result = calculatePrice(monthly, hours);
+};
+Error #2: Sin validación Zod
+typescript
+// ❌ MAL
+const handleSubmit = async (formData: any) => {
+  await supabase.from('users').insert([formData]);
+};
+
+// ✅ BIEN
+const userSchema = z.object({
+  name: z.string().min(3),
+  email: z.string().email(),
+});
+
+const handleSubmit = async (formData: unknown) => {
+  const validated = userSchema.parse(formData);
+  await supabase.from('users').insert([validated]);
+};
+Error #3: Sin manejo de errores Supabase
+typescript
+// ❌ MAL
+const data = await supabase.from('users').select('*');
+console.log(data);
+
+// ✅ BIEN
+const { data, error } = await supabase.from('users').select('*');
+if (error) throw new Error(error.message);
+console.log(data);
+Error #4: State sin sincronización
+typescript
+// ❌ MAL
+const [value, setValue] = useState('');
+useEffect(() => {
+  const stored = localStorage.getItem('value');
+  setValue(stored);
+}, []);
+
+// ✅ BIEN (usa Context + Supabase)
+const { value } = useContext(DataContext);
+Error #5: Componentes muy grandes
+typescript
+// ❌ MAL: 800 líneas en un archivo
+
+// ✅ BIEN: Dividir en sub-componentes
+- StepHeader.tsx
+- StepForm.tsx
+- StepActions.tsx
+- Step1BusinessInfo.tsx (componente padre)
+📋 PATRÓN DE COMMITS GIT (Tu proyecto)
+bash
+# Features nuevas
+git commit -m "feat: add clay button component"
+git commit -m "feat: implement step 2 personal expenses"
+
+# Bug fixes
+git commit -m "fix: correct pricing formula calculation"
+git commit -m "fix: RLS policy on products table"
+
+# Refactoring
+git commit -m "refactor: extract calculation logic to utils"
+git commit -m "refactor: organize components into folders"
+
+# Styles
+git commit -m "style: update clay shadows in clay-card"
+
+# Tests
+git commit -m "test: add unit tests for pricing calculator"
+
+# Documentation
+git commit -m "docs: update README with setup instructions"
+🎯 PRÓXIMOS PASOS CON CURSOR
+Generar componentes Clay: Cmd + K → "Crea un componente ClayButton..."
+
+Implementar pasos: Cmd + K → "Implementa Step 2 (gastos personales)..."
+
+Crear servicios: Cmd + K → "Crea servicio para guardar productos en Supabase..."
+
+Debugging: Cuando algo rompe, Cmd + K → "¿Por qué este error: [error]?"
+
+📌 RESUMEN FINAL
+Este archivo define TU PROYECTO COMPLETO.
+
+Cursor lo LEE AUTOMÁTICAMENTE en cada conversación.
+
+Cuando hagas una pregunta a Cursor, esta información está siempre disponible.
+
+Esto significa:
+
+✅ No tienes que reexplicar contexto
+
+✅ Cursor entiende tu arquitectura
+
+✅ Respuestas más precisas y rápidas
+
+✅ Menos requests gastados
+
+Versión: 1.0
+Fecha: Noviembre 20, 2025
+Basado en: Auditoría real de tu proyecto
+Estado: Listo para producción

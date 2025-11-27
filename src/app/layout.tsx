@@ -5,6 +5,7 @@ import { Inter } from "next/font/google"
 
 import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
+import { Providers } from "@/components/providers"
 import { LayoutWrapper } from "./layout-wrapper"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -69,14 +70,16 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <head />
       <body
         className={cn(
-          "min-h-screen bg-white dark:bg-slate-950 antialiased transition-colors duration-300",
+          "min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50 text-gray-900 antialiased transition-colors duration-300",
           inter.className
         )}
       >
         <ThemeScript />
-        <LayoutWrapper>
-          {children}
-        </LayoutWrapper>
+        <Providers>
+          <LayoutWrapper>
+            {children}
+          </LayoutWrapper>
+        </Providers>
       </body>
     </html>
   )
