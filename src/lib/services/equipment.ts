@@ -66,9 +66,6 @@ export async function createEquipment(
   // Validación de datos del equipo
   validateEquipmentData(equipment);
 
-  // Calcular depreciación mensual
-  const monthlyDepreciation = equipment.purchase_price / equipment.useful_life_months;
-
   // Timestamp antes del insert para identificar el equipo recién creado
   const beforeInsertTimestamp = new Date().toISOString();
 
@@ -84,7 +81,7 @@ export async function createEquipment(
           name: equipment.name.trim(),
           purchase_price: equipment.purchase_price,
           useful_life_months: equipment.useful_life_months,
-          monthly_depreciation: monthlyDepreciation,
+          // monthly_depreciation: DB lo calcula automáticamente (GENERATED column)
           is_from_onboarding: true,
         },
       ]);
@@ -94,7 +91,6 @@ export async function createEquipment(
         error: insertError,
         userId,
         equipmentName: equipment.name,
-        monthlyDepreciation,
       });
       throw new Error(`Error al insertar equipo: ${insertError.message}`);
     }

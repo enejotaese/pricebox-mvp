@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
     console.log('[create-organization] ✅ User found in auth.users:', authUser.user.email);
 
     // ============================================
-    // 2. VERIFICAR QUE user_profiles EXISTE (creado por trigger)
+    // 2. OBTENER O CREAR user_profiles (creado por trigger, pero creamos si no existe)
     // ============================================
     const { data: userProfile, error: profileError } = await supabaseAdmin
       .from('user_profiles')
@@ -94,30 +94,36 @@ export async function POST(request: NextRequest) {
       .eq('id', userId)
       .single();
 
+    // Si no existe, lo creamos (fallback si el trigger falló)
+    let userRole: 'client' | 'admin' | 'superadmin' = 'client';
     if (profileError || !userProfile) {
-      console.error('[create-organization] ❌ user_profiles not found:', profileError);
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'user_profiles no encontrado. El trigger on_auth_user_created puede haber fallado.',
-          code: ErrorCode.USER_PROFILE_NOT_FOUND,
-          details: profileError?.message || 'Perfil no existe',
-          hint: 'Verificar logs de Supabase para el trigger on_auth_user_created',
-        },
-        { status: 500 }
-      );
-    }
+      // Crear user_profiles si no existe
+      const { data: newUserProfile, error: createProfileError } = await supabaseAdmin
+        .from('user_profiles')
+        .insert({
+          id: userId,
+          user_role: 'client',
+          is_onboarding_complete: false,
+          currency: 'ARS',
+          time_zone: 'America/Argentina/Buenos_Aires',
+        })
+        .select('id, user_role')
+        .single();
 
-    console.log('[create-organization] ✅ user_profiles exists:', {
-      id: userProfile.id,
-      role: userProfile.user_role,
-      name: userProfile.name,
-    });
+      if (createProfileError || !newUserProfile) {
+        console.error('[create-organization] ⚠️ Could not create user_profiles:', createProfileError);
+        // Continuar de todas formas con rol por defecto
+        userRole = 'client';
+      } else {
+        userRole = (newUserProfile.user_role as 'client' | 'admin' | 'superadmin') || 'client';
+      }
+    } else {
+      userRole = (userProfile.user_role as 'client' | 'admin' | 'superadmin') || 'client';
+    }
 
     // ============================================
     // 3. VALIDAR user_role (solo 'client' y 'admin' pueden crear business_profiles)
     // ============================================
-    const userRole = userProfile.user_role as 'client' | 'admin' | 'superadmin';
     const allowedRoles: Array<'client' | 'admin'> = ['client', 'admin'];
 
     if (!allowedRoles.includes(userRole as 'client' | 'admin')) {
@@ -258,7 +264,30 @@ export async function POST(request: NextRequest) {
     });
 
     // ============================================
-    // 7. RESPUESTA EXITOSA
+    // 7. CREAR/ACTUALIZAR user_profiles (asegurar que existe)
+    // ============================================
+    const { error: userProfileError } = await supabaseAdmin
+      .from('user_profiles')
+      .upsert({
+        id: userId,
+        user_role: userRole,
+        is_onboarding_complete: false, // Se completa en onboarding final
+        currency: 'ARS',
+        time_zone: 'America/Argentina/Buenos_Aires',
+        updated_at: new Date().toISOString(),
+      }, {
+        onConflict: 'id',
+      });
+
+    if (userProfileError) {
+      console.error('[create-organization] ⚠️ user_profiles upsert error (non-fatal):', userProfileError);
+      // NO fallar signup por esto - el business_profile ya está creado
+    } else {
+      console.log('[create-organization] ✅ user_profiles ensured');
+    }
+
+    // ============================================
+    // 8. RESPUESTA EXITOSA
     // ============================================
     return NextResponse.json(
       {

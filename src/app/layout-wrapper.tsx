@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 
@@ -8,79 +8,65 @@ import { supabase } from '@/lib/supabase/client'
  * COMPONENT: Layout Wrapper
  * 
  * Detecta automáticamente si el usuario necesita onboarding
+ * Usa business_profiles.is_onboarding_complete como fuente de verdad
  * Redirige al lugar correcto
  */
 
 export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [checking, setChecking] = useState(true)
 
   useEffect(() => {
-    const checkSetupStatus = async () => {
+    const checkOnboarding = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser()
 
-        // Si no hay usuario y no está en auth, ignorar
+        // Si no hay usuario, permitir acceso a auth pages
         if (!user) {
-          setChecking(false)
+          // Solo redirigir a login si no está en auth o onboarding
+          if (!pathname?.startsWith('/auth') && !pathname?.startsWith('/onboarding')) {
+            router.push('/auth/login')
+          }
           return
         }
 
         // Si está en /onboarding, permitir
         if (pathname?.startsWith('/onboarding')) {
-          setChecking(false)
           return
         }
 
         // Si está en /auth, permitir
         if (pathname?.startsWith('/auth')) {
-          setChecking(false)
           return
         }
 
-        // Obtener org
-        const { data: org } = await supabase
-          .from('organizations')
-          .select('id')
-          .eq('owner_id', user.id)
+        // FUENTE DE VERDAD: business_profiles.is_onboarding_complete
+        const { data: businessProfile, error } = await supabase
+          .from('business_profiles')
+          .select('is_onboarding_complete')
+          .eq('user_id', user.id)
           .single()
 
-        if (!org) {
-          setChecking(false)
-          return
-        }
-
-        // Obtener profile
-        const { data: profile } = await supabase
-          .from('organization_profiles')
-          .select('is_setup_complete')
-          .eq('organization_id', org.id)
-          .single()
-
-        // Si setup NO está completo, redirigir
-        if (profile && !profile.is_setup_complete) {
+        if (error) {
+          console.error('[layout-wrapper] Error getting business_profile:', error)
           router.push('/onboarding/setup-profile')
           return
         }
 
-        setChecking(false)
+        if (!businessProfile?.is_onboarding_complete) {
+          router.push('/onboarding/setup-profile')
+          return
+        }
+
+        // ✅ Onboarding completo - allow dashboard
       } catch (error) {
-        console.error('Error checking setup:', error)
-        setChecking(false)
+        console.error('[layout-wrapper] Unexpected error:', error)
+        router.push('/onboarding/setup-profile')
       }
     }
 
-    checkSetupStatus()
+    checkOnboarding()
   }, [router, pathname])
-
-  if (checking) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
-      </div>
-    )
-  }
 
   return <>{children}</>
 }

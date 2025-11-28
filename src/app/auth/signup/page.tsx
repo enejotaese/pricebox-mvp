@@ -59,7 +59,7 @@ export default function SignUpPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          userId: userId,
+          userId: userId, // El endpoint espera 'userId' (camelCase)
           businessName: businessName,
           businessType: 'producto_fisico', // Valor por defecto, se actualizará en onboarding
           creatorType: 'emprendedor_individual', // Valor por defecto, se actualizará en onboarding

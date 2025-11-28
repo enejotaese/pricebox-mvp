@@ -27,14 +27,14 @@ export {
   deleteBusinessProfile,
 } from './business-profile';
 
-// Servicios de lectura/actualización simples (desde supabase/business.ts)
+// Servicios de lectura/actualización simples (CLIENT-SAFE desde business-client.ts)
+// ⚠️ completeOnboarding es server-only, NO exportar aquí
 export {
   getBusinessProfile,
   getBusinessProfileByUserId,
   updateBusinessProfile,
-  completeOnboarding,
   updateBusinessMetrics,
-} from '../supabase/business';
+} from '../supabase/business-client';
 
 // ============================================
 // PERSONAL EXPENSES SERVICES (NUEVO)
